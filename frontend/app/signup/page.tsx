@@ -41,10 +41,12 @@ export default function SignupPage() {
     setError(null);
 
     try {
+      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined;
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
+          emailRedirectTo: redirectTo,
           data: {
             dob: dob
           }

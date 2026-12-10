@@ -80,10 +80,14 @@ function VerifyOTPContent() {
     setError(null);
     setNotice(null);
 
+    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined;
     const { error } = await supabase.auth
       .resend({
         type: 'signup',
         email: email,
+        options: {
+          emailRedirectTo: redirectTo,
+        },
       })
       .catch((err) => ({ error: err }));
 
