@@ -31,7 +31,11 @@ export function getSupabaseClient(): SupabaseClient {
 export async function checkSupabaseConnection(): Promise<boolean> {
   try {
     const client = getSupabaseClient();
-    await client.from('feedback').select('id').limit(1);
+    const { error } = await client.from('feedback').select('id').limit(1);
+    if (error) {
+      console.error('Supabase health check failed:', error.message);
+      return false;
+    }
     return true;
   } catch {
     return false;
