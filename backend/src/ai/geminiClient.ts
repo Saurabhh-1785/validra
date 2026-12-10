@@ -9,8 +9,8 @@ import settings from '../config';
 
 /** Text-generation models. */
 const MODEL_MAPPING: Record<'flash' | 'pro', string> = {
-  flash: 'gemini-2.5-flash-lite',
-  pro: 'gemini-2.5-flash-lite',
+  flash: 'gemini-3.1-flash-lite',
+  pro: 'gemini-3.1-flash-lite',
 };
 
 /**
