@@ -306,6 +306,15 @@ $$;
 -- Only the backend (service_role) may call these.
 REVOKE ALL ON FUNCTION match_feedback(vector, int, float, uuid, text) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION match_tickets(vector, int, float, uuid, text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION match_feedback(vector, int, float, uuid, text) TO service_role;
+GRANT EXECUTE ON FUNCTION match_tickets(vector, int, float, uuid, text) TO service_role;
+
+-- ─── Schema & Table Grants ───────────────────────────────────
+-- Ensure Supabase roles have table-level privileges (RLS below still enforces row access).
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE profiles TO authenticated;
 
 -- ─── Row Level Security ──────────────────────────────────────
 -- App tables: RLS on with NO policies → unreachable with the anon key,
