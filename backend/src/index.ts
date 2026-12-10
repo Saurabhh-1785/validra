@@ -64,6 +64,7 @@ app.use(
       'http://localhost:3000',
       'http://127.0.0.1:3000',
       'https://validra-nine.vercel.app',
+      'https://validra-blue.vercel.app',
     ],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
