@@ -8,7 +8,7 @@ anything reaches your tracker.
 - **Frontend:** Next.js 14 (App Router) · Tailwind CSS · TypeScript (`frontend/`)
 - **Data:** Supabase (PostgreSQL + pgvector + Auth + Storage)
 - **AI:** Google Gemini — `gemini-embedding-001` (768-dim) for embeddings,
-  `gemini-3.1-flash-lite` (JSON mode) for generation
+  `gemini-3.5-flash-lite` (JSON mode) for generation
 - **Publishing:** Jira Cloud (GitHub and Linear are not implemented yet)
 
 ![Validra Architecture](/docs/product_ops_architecture.svg)
