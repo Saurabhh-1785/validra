@@ -24,7 +24,7 @@ const NAV = [
   { href: '/integrations', label: 'Integrations', icon: Plug, isActive: (p: string) => p === '/integrations' },
 ];
 
-const AUTH_PATHS = ['/login', '/signup', '/verify-otp', '/complete-profile'];
+const AUTH_PATHS = ['/login', '/signup', '/verify-otp', '/complete-profile', '/auth/callback'];
 
 function breadcrumb(pathname: string): { label: string; href?: string }[] {
   if (pathname.startsWith('/pipeline')) return [{ label: 'Inbox', href: '/dashboard' }, { label: 'Pipeline' }];

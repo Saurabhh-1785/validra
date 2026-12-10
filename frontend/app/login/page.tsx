@@ -8,6 +8,7 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 import AuthShell from '@/components/app/AuthShell';
 import { FormError } from '@/components/app/FormError';
+import { GoogleAuthButton } from '@/components/app/GoogleAuthButton';
 import { friendlyAuthError, type FriendlyError } from '@/lib/authErrors';
 
 /** Post-login destination from ?next=, restricted to same-origin paths. */
@@ -71,7 +72,17 @@ export default function LoginPage() {
     >
       <FormError error={error} />
 
-      <form className="space-y-5" onSubmit={handleEmailLogin}>
+      <div className="space-y-5">
+        <GoogleAuthButton nextPath={getNextPath()} disabled={loading} onError={setError} />
+
+        <div className="relative flex items-center py-1" aria-hidden>
+          <div className="flex-1 border-t border-line" />
+          <span className="px-3 font-mono text-[11.5px] uppercase tracking-wider text-ink-3">or</span>
+          <div className="flex-1 border-t border-line" />
+        </div>
+      </div>
+
+      <form className="mt-5 space-y-5" onSubmit={handleEmailLogin}>
         <div>
           <label htmlFor="email" className="field-label">
             Email

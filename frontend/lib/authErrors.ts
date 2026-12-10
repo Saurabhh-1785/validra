@@ -110,6 +110,15 @@ export function friendlyAuthError(
   if (code === 'signup_disabled' || code === 'email_provider_disabled') {
     return { message: 'New sign-ups are turned off for this workspace. Ask your workspace admin for an invite.' };
   }
+  if (code === 'validation_failed' || has(raw, 'provider is not enabled', 'unsupported provider')) {
+    return {
+      message: 'Google sign-in is not enabled for this workspace yet. Use email and password, or enable Google in Supabase.',
+      devHint: 'Enable the Google provider in Supabase → Authentication → Providers → Google and add your Google OAuth Client ID & Secret.',
+    };
+  }
+  if (has(raw, 'access_denied', 'user denied')) {
+    return { message: 'Google sign-in was cancelled before completion. Try again whenever you are ready.' };
+  }
 
   // ── One-time codes ──
   if (code === 'otp_expired' || (action === 'verify' && has(raw, 'token has expired', 'invalid'))) {

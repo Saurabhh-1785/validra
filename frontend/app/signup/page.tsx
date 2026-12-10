@@ -4,10 +4,11 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { ArrowRight, Loader2, MailCheck } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, MailCheck, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/components/AuthContext';
 import AuthShell from '@/components/app/AuthShell';
 import { FormError } from '@/components/app/FormError';
+import { GoogleAuthButton } from '@/components/app/GoogleAuthButton';
 import { friendlyAuthError, type FriendlyError } from '@/lib/authErrors';
 
 export default function SignupPage() {
@@ -18,6 +19,9 @@ export default function SignupPage() {
   const [error, setError] = useState<FriendlyError | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
   const router = useRouter();
   const { user } = useAuth();
 
@@ -25,6 +29,12 @@ export default function SignupPage() {
   useEffect(() => {
     if (user) router.replace('/dashboard');
   }, [user, router]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,9 +49,11 @@ export default function SignupPage() {
 
     setLoading(true);
     setError(null);
+    setResendNotice(null);
 
     try {
-      const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined;
+      const redirectTo =
+        typeof window !== 'undefined' ? `${window.location.origin}/auth/callback?next=%2Fdashboard` : undefined;
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -57,13 +69,41 @@ export default function SignupPage() {
         setError(friendlyAuthError(error, 'signup', { email: email.trim() }));
         setLoading(false);
       } else {
-        // Show success message telling them to check email for the verification link
         setSuccess(true);
+        setCooldown(60);
+        setLoading(false);
       }
     } catch (err) {
       setError(friendlyAuthError(err, 'signup'));
       setLoading(false);
     }
+  };
+
+  const handleResend = async () => {
+    if (cooldown > 0 || resendLoading) return;
+    setResendLoading(true);
+    setError(null);
+    setResendNotice(null);
+
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/auth/callback?next=%2Fdashboard` : undefined;
+    const { error } = await supabase.auth
+      .resend({
+        type: 'signup',
+        email: email.trim(),
+        options: {
+          emailRedirectTo: redirectTo,
+        },
+      })
+      .catch((err) => ({ error: err }));
+
+    if (error) {
+      setError(friendlyAuthError(error, 'resend', { email: email.trim() }));
+    } else {
+      setResendNotice(`A new verification email and code were sent to ${email.trim()}.`);
+      setCooldown(60);
+    }
+    setResendLoading(false);
   };
 
   if (user) return null;
@@ -91,7 +131,7 @@ export default function SignupPage() {
       <FormError error={error} />
 
       {success ? (
-        <div className="space-y-6">
+        <div className="space-y-4">
           <div role="status" className="alert alert-success">
             <MailCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             <p>
@@ -99,13 +139,42 @@ export default function SignupPage() {
               enter the 6-digit code if you received one.
             </p>
           </div>
-          <Link href={`/verify-otp?email=${encodeURIComponent(email)}`} className="btn btn-primary btn-lg w-full">
+          {resendNotice && (
+            <div role="status" className="alert alert-info">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden />
+              <p>{resendNotice}</p>
+            </div>
+          )}
+          <Link href={`/verify-otp?email=${encodeURIComponent(email.trim())}`} className="btn btn-primary btn-lg w-full">
             Enter verification code <ArrowRight className="arrow h-4 w-4" aria-hidden />
           </Link>
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resendLoading || cooldown > 0}
+            className="btn btn-secondary btn-lg w-full"
+          >
+            {resendLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <RefreshCw className="h-4 w-4" aria-hidden />}
+            {resendLoading
+              ? 'Sending new code…'
+              : cooldown > 0
+              ? `Resend code in ${cooldown}s`
+              : 'Resend code'}
+          </button>
         </div>
       ) : (
         <>
-          <form className="space-y-5" onSubmit={handleSignup}>
+          <div className="space-y-5">
+            <GoogleAuthButton label="Sign up with Google" disabled={loading} onError={setError} />
+
+            <div className="relative flex items-center py-1" aria-hidden>
+              <div className="flex-1 border-t border-line" />
+              <span className="px-3 font-mono text-[11.5px] uppercase tracking-wider text-ink-3">or</span>
+              <div className="flex-1 border-t border-line" />
+            </div>
+          </div>
+
+          <form className="mt-5 space-y-5" onSubmit={handleSignup}>
             <div>
               <label htmlFor="email" className="field-label">
                 Email

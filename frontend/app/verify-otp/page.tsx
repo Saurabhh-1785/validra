@@ -17,6 +17,7 @@ function VerifyOTPContent() {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [success, setSuccess] = useState(false);
 
   const searchParams = useSearchParams();
@@ -30,6 +31,12 @@ function VerifyOTPContent() {
       router.push('/dashboard');
     }
   }, [user, router]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   if (!email) {
     return (
@@ -76,11 +83,13 @@ function VerifyOTPContent() {
   };
 
   const handleResend = async () => {
+    if (cooldown > 0 || resendLoading) return;
     setResendLoading(true);
     setError(null);
     setNotice(null);
 
-    const redirectTo = typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : undefined;
+    const redirectTo =
+      typeof window !== 'undefined' ? `${window.location.origin}/auth/callback?next=%2Fdashboard` : undefined;
     const { error } = await supabase.auth
       .resend({
         type: 'signup',
@@ -95,6 +104,7 @@ function VerifyOTPContent() {
       setError(friendlyAuthError(error, 'resend', { email }));
     } else {
       setNotice('A new code is on its way. Codes from earlier emails no longer work.');
+      setCooldown(60);
     }
     setResendLoading(false);
   };
@@ -156,8 +166,13 @@ function VerifyOTPContent() {
 
           <p className="mt-8 text-[14px] text-ink-2">
             Didn&apos;t get it?{' '}
-            <button type="button" onClick={handleResend} disabled={resendLoading} className="link disabled:opacity-50">
-              {resendLoading ? 'Sending…' : 'Send a new code'}
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={resendLoading || cooldown > 0}
+              className="link disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {resendLoading ? 'Sending…' : cooldown > 0 ? `Send a new code (${cooldown}s)` : 'Send a new code'}
             </button>
           </p>
         </>
