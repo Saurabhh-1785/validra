@@ -6,7 +6,7 @@ import { api } from '@/services/api';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useToast } from '@/components/ui/ToastProvider';
 import { PageHeader } from '@/components/app/primitives';
-import { ArrowRight, Loader2, Code, List, FileSpreadsheet, Check } from 'lucide-react';
+import { ArrowRight, Loader2, Code, List, FileSpreadsheet, Check, Download, Sparkles } from 'lucide-react';
 
 export default function SignalUploadPage() {
   const { toast } = useToast();
@@ -18,6 +18,7 @@ export default function SignalUploadPage() {
 
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [ingestingCsv, setIngestingCsv] = useState(false);
+  const [loadingSample, setLoadingSample] = useState(false);
 
   // Results State
   const [lastIngestedResult, setLastIngestedResult] = useState<any | null>(null);
@@ -54,6 +55,22 @@ export default function SignalUploadPage() {
       toast(err.message || 'Failed to ingest manual signal', 'error');
     } finally {
       setIngestingManual(false);
+    }
+  };
+
+  const handleLoadSampleCsv = async () => {
+    setLoadingSample(true);
+    try {
+      const res = await fetch('/feedback_samples.csv');
+      if (!res.ok) throw new Error('Could not load sample CSV');
+      const blob = await res.blob();
+      const file = new File([blob], 'feedback_samples.csv', { type: 'text/csv' });
+      setCsvFile(file);
+      toast('Sample CSV loaded (30 feedback items). Click Import CSV to upload.', 'info');
+    } catch (err: any) {
+      toast(err.message || 'Failed to load sample CSV', 'error');
+    } finally {
+      setLoadingSample(false);
     }
   };
 
@@ -156,10 +173,33 @@ export default function SignalUploadPage() {
 
           {/* CSV */}
           <section aria-labelledby="csv-title" className="card flex flex-col p-6 md:p-8">
-            <h2 id="csv-title" className="section-title">
-              Import a CSV
-            </h2>
-            <p className="mt-1.5 text-[14px] text-ink-2">Bring in a whole batch of rows at once.</p>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h2 id="csv-title" className="section-title">
+                  Import a CSV
+                </h2>
+                <p className="mt-1.5 text-[14px] text-ink-2">Bring in a whole batch of rows at once.</p>
+              </div>
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleLoadSampleCsv}
+                  disabled={loadingSample || ingestingCsv}
+                  className="btn btn-secondary btn-sm"
+                >
+                  {loadingSample ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Sparkles className="h-3.5 w-3.5" aria-hidden />}
+                  Use sample CSV
+                </button>
+                <a
+                  href="/feedback_samples.csv"
+                  download="feedback_samples.csv"
+                  className="btn btn-ghost btn-sm"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden />
+                  Download
+                </a>
+              </div>
+            </div>
 
             <form onSubmit={handleCsvIngest} className="mt-7 flex flex-1 flex-col gap-5">
               <div className="flex flex-1 flex-col">
